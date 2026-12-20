@@ -246,7 +246,9 @@ def retry_after_from(error: PyViCareRateLimitError, floor: timedelta) -> float:
 
 def get_redirect_url(hass: HomeAssistant) -> str:
     """Return the redirect URI the OAuth flow sends to Viessmann."""
-    if "my" in hass.config.components:
-        return config_entry_oauth2_flow.MY_AUTH_CALLBACK_PATH
-    base = URL(hass.config.external_url or "https://your_domain")
-    return str(base.with_path(config_entry_oauth2_flow.AUTH_CALLBACK_PATH))
+    try:
+        return config_entry_oauth2_flow.async_get_redirect_uri(hass)
+    except RuntimeError:
+        # No frontend header over the websocket or in a background reauth
+        base = URL(hass.config.external_url or "https://your_domain")
+        return str(base.with_path(config_entry_oauth2_flow.AUTH_CALLBACK_PATH))

@@ -149,8 +149,15 @@ async def test_get_redirect_url_with_my(hass: HomeAssistant) -> None:
     assert get_redirect_url(hass) == config_entry_oauth2_flow.MY_AUTH_CALLBACK_PATH
 
 
-async def test_get_redirect_url_without_my(hass: HomeAssistant) -> None:
-    """Test the host callback is used when my is not loaded."""
+@pytest.mark.usefixtures("current_request_with_host")
+async def test_get_redirect_url_from_frontend(hass: HomeAssistant) -> None:
+    """Test the frontend base wins over the configured external URL."""
+    await async_process_ha_core_config(hass, {"external_url": "https://other.com"})
+    assert get_redirect_url(hass) == "https://example.com/auth/external/callback"
+
+
+async def test_get_redirect_url_without_request(hass: HomeAssistant) -> None:
+    """Test the configured external URL is used without a request."""
     await async_process_ha_core_config(
         hass, {"external_url": "https://example.com:8123"}
     )
